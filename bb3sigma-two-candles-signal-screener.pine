@@ -37,13 +37,15 @@ fill(pU, pL, color=color.new(color.teal, 92), title="バンド背景")
 
 // ── 判定 ───────────────────────────────────
 // タッチした足でBBW条件を満たしたかどうかを保持する
-// 改良（2026-11-30）: タッチは「連続タッチの最初の足」だけを起点にする。
-// バンドに張り付いたまま条件を満たし続けても、サインは最初の1回だけ出る
-// （起点が1本しかないため、サインが2本連続の足に出ることもなくなる）。
+// 改良（2026-11-30）: タッチは「連続タッチの最初の足」だけを起点にしていた。
+// 改良（2026-12-08）: 起点を「連続タッチの最後の足」に変更（ユーザーの依頼）。
+// 「最後の足」は次の足がタッチしなかった時点で確定するため、起点の特定は
+// サイン判定の時点（起点の2本後）で touchRaw[2] and not touchRaw[1] として行う。
+// 起点はタッチのランに1本だけなので、サインが重複して出ない性質は従来通り。
 touchUpRaw   = high >= upper and bbw >= bbwMin
 touchDnRaw   = low  <= lower and bbw >= bbwMin
-touchUpValid = touchUpRaw and not touchUpRaw[1]   // +σタッチ（売り側の起点）
-touchDnValid = touchDnRaw and not touchDnRaw[1]   // -σタッチ（買い側の起点）
+touchUpLast  = touchUpRaw[2] and not touchUpRaw[1]   // 2本前の足が +σ 連続タッチの最後の足（売り側の起点）
+touchDnLast  = touchDnRaw[2] and not touchDnRaw[1]   // 2本前の足が -σ 連続タッチの最後の足（買い側の起点）
 
 bear1 = close < open   // 陰線
 bull1 = close > open   // 陽線
@@ -58,9 +60,9 @@ lowerWick     = math.min(open, close) - low     // 下ヒゲ
 wickCondShort = upperWick + bodyLen > lowerWick
 wickCondLong  = lowerWick + bodyLen > upperWick
 
-// タッチ足の次の足 = 1本目、その次 = 2本目。2本目が確定した足でサイン
-shortSig = touchUpValid[2] and bear1[1] and bear1 and wickCondShort
-longSig  = touchDnValid[2] and bull1[1] and bull1 and wickCondLong
+// 起点（連続タッチの最後の足）の次の足 = 1本目、その次 = 2本目。2本目が確定した足でサイン
+shortSig = touchUpLast and bear1[1] and bear1 and wickCondShort
+longSig  = touchDnLast and bull1[1] and bull1 and wickCondLong
 
 // ── サイン表示 ─────────────────────────────
 plotshape(showSig and shortSig, title="ショートサイン", style=shape.triangledown,
