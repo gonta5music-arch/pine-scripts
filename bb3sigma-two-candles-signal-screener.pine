@@ -10,7 +10,7 @@
 //   ショートサイン: 高値が +σバンドにタッチした足の「次の足から数えて」2本連続で陰線
 //   ロングサイン : 安値が -σバンドにタッチした足の「次の足から数えて」2本連続で陽線
 //   ただし、タッチした足のBBWが下限以上のときのみ有効
-// BBW = (上限バンド - 下限バンド) / 基準線 × 100 （%表示。WemofのBBW下限0.2と同じスケールを想定）
+// BBW = (上限バンド - 下限バンド) / 基準線 × 100 （%表示）
 //@version=6
 indicator("BB 3σタッチ→2連続足サイン", shorttitle="BB3σ-2C", overlay=true)
 
@@ -54,8 +54,8 @@ bear1 = close < open   // 陰線
 bull1 = close > open   // 陽線
 
 // ランが始まった足の陽陰を記録する（ラン中は保持される）
-var bool upRunFirstBear = na   // +σランの最初の足が陰線だったか（ショート側）
-var bool dnRunFirstBull = na   // -σランの最初の足が陽線だったか（ロング側）
+var bool upRunFirstBear = false   // +σランの最初の足が陰線だったか（ショート側）
+var bool dnRunFirstBull = false   // -σランの最初の足が陽線だったか（ロング側）
 if touchUpRaw and not touchUpRaw[1]
     upRunFirstBear := bear1
 if touchDnRaw and not touchDnRaw[1]
@@ -65,9 +65,9 @@ if touchDnRaw and not touchDnRaw[1]
 //   ショート: 最初の足が陰線ならその足／そうでなければランの最後の足
 //   ロング  : 最初の足が陽線ならその足／そうでなければランの最後の足
 startUp = (touchUpRaw[2] and not touchUpRaw[3] and bear1[2]) or
-     (touchUpRaw[2] and not touchUpRaw[1] and not nz(upRunFirstBear[2], false))
+     (touchUpRaw[2] and not touchUpRaw[1] and not upRunFirstBear[2])
 startDn = (touchDnRaw[2] and not touchDnRaw[3] and bull1[2]) or
-     (touchDnRaw[2] and not touchDnRaw[1] and not nz(dnRunFirstBull[2], false))
+     (touchDnRaw[2] and not touchDnRaw[1] and not dnRunFirstBull[2])
 
 // 改良（2026-12-05）: 2本目の足にヒゲ条件を追加（ショート／ロング鏡像）。
 //   ショート: 2本目の陰線で「上ヒゲ＋実体 > 下ヒゲ」のときのみ
